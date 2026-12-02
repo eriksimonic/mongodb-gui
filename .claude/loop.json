@@ -2,25 +2,19 @@
   "build": [
     {
       "name": "typecheck",
-      "cmd": ["bash", "-lc", "ulimit -s unlimited 2>/dev/null; node_modules/.bin/tsc -b"],
+      "cmd": ["node", "--stack-size=65500", "node_modules/typescript/bin/tsc", "-b"],
       "kind": "build",
       "timeoutSec": 1200
     },
     {
       "name": "lint",
-      "cmd": ["bash", "-lc", "node_modules/.bin/eslint packages"],
+      "cmd": ["node", "node_modules/eslint/bin/eslint.js", "packages"],
       "kind": "build",
       "timeoutSec": 900
     },
     {
       "name": "format",
-      "cmd": ["bash", "-lc", "node_modules/.bin/prettier --check packages docs/*.md"],
-      "kind": "build",
-      "timeoutSec": 600
-    },
-    {
-      "name": "knip",
-      "cmd": ["bash", "-lc", "node_modules/.bin/knip --production --exclude duplicates"],
+      "cmd": ["node", "node_modules/prettier/bin/prettier.cjs", "--check", "packages", "docs/*.md"],
       "kind": "build",
       "timeoutSec": 600
     }
@@ -29,9 +23,14 @@
     {
       "name": "harness",
       "cmd": [
-        "bash",
-        "-lc",
-        "ulimit -s unlimited 2>/dev/null; CI=1 node_modules/.bin/vitest run --project integration --passWithNoTests packages/mongo-adapter/src/test/auth-replica-set.integration.test.ts"
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--project",
+        "integration",
+        "--no-file-parallelism",
+        "--passWithNoTests",
+        "packages/mongo-adapter/src/test/auth-replica-set.integration.test.ts"
       ],
       "kind": "docker",
       "mb": 4096,
@@ -40,7 +39,7 @@
     },
     {
       "name": "unit",
-      "cmd": ["bash", "-lc", "ulimit -s unlimited 2>/dev/null; node_modules/.bin/vitest run --project unit"],
+      "cmd": ["node", "node_modules/vitest/vitest.mjs", "run", "--project", "unit"],
       "kind": "unit",
       "mb": 4096,
       "timeoutSec": 1800,
@@ -49,9 +48,19 @@
     {
       "name": "integration",
       "cmd": [
-        "bash",
-        "-lc",
-        "ulimit -s unlimited 2>/dev/null; CI=1 node_modules/.bin/vitest run --project integration --passWithNoTests packages/app/src/main/rpc/permissions.integration.test.ts packages/app/src/main/rpc/monitor.integration.test.ts packages/mongo-adapter/src/replication packages/mongo-adapter/src/monitor packages/mongo-adapter/src/adapter.integration.test.ts packages/mongo-adapter/src/security/security.integration.test.ts"
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--project",
+        "integration",
+        "--no-file-parallelism",
+        "--passWithNoTests",
+        "packages/app/src/main/rpc/permissions.integration.test.ts",
+        "packages/app/src/main/rpc/monitor.integration.test.ts",
+        "packages/mongo-adapter/src/replication",
+        "packages/mongo-adapter/src/monitor",
+        "packages/mongo-adapter/src/adapter.integration.test.ts",
+        "packages/mongo-adapter/src/security/security.integration.test.ts"
       ],
       "kind": "docker",
       "mb": 6144,

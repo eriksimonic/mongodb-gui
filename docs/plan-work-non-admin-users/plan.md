@@ -14,8 +14,9 @@ denial. Where a smaller answer exists, the app falls back to it.
 - `node_modules/.bin/vitest run --project integration packages/app/src/main/rpc/permissions.integration.test.ts`
   passes for every row. On the base commit its replica set, monitor, operations, profiler and
   diagnostics rows fail; the step 0 validator confirms this from the code.
-- Every `build` and `test` step in `.claude/loop.json` passes: typecheck, lint, format, knip,
-  harness, unit and integration.
+- Every `build` and `test` step in `.claude/loop.json` passes: typecheck, lint, format, harness,
+  unit and integration. After the run, `node node_modules/knip/bin/knip.js --production --exclude duplicates`
+  passes too.
 
 Base commit: `a670e28be8482d860cf821e3bbd7c9202d3e2611`.
 
@@ -23,7 +24,9 @@ Base commit: `a670e28be8482d860cf821e3bbd7c9202d3e2611`.
 
 - Run tools through `node_modules/.bin`. The `pnpm` shim on this machine cannot download the
   pinned 12.10.1. If dependencies change, run `npx -y pnpm@12.10.1 install --frozen-lockfile`.
-  Workers do not build or run tests. The driver does.
+  Workers do not build or run tests. The driver does. Each worker runs
+  `node node_modules/prettier/bin/prettier.cjs --write <changed files>` before it reports,
+  because the build checks formatting.
 - Error contract: `AppErrorCode` and `AppErrorSchema` are in `packages/core/src/schemas/errors.ts`.
   Types and `appError()` are in `packages/core/src/domain/errors.ts`. `mapDriverError` is in
   `packages/mongo-adapter/src/errors.ts:19-52`. The RPC router keeps `code` and `codeName`
@@ -221,7 +224,8 @@ Goal: one notice component for permission errors.
    detail and no retry button. Follow `docs/ui-guidelines.md`.
 3. `notify-error.ts` `errorText`: for `PERMISSION_DENIED` return the message without the detail.
 4. Mock RPC: add a `limitedUser` preset to `createMockUiApi`. With it, the privileged calls of the
-   Monitor, Diagnostics, Profiler and Security screens reject with a `PERMISSION_DENIED`
+   Monitor, Operations, Indexes (index builds), Diagnostics, Profiler, Storage, Sharding,
+   Security, Backup, Restore and Copy screens reject with a `PERMISSION_DENIED`
    `AppErrorException` whose message follows the format in Context, and the replica set status has
    `configKnown: false` and one limitation. Other calls behave as the default preset.
 5. `PermissionNotice.test.tsx`: renders the message, hides the detail, and `errorText` drops the
