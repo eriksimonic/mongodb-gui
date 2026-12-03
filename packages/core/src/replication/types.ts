@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AppErrorSchema } from '../schemas/errors';
 
 // Replica set members are identified by the numeric _id in the configuration. The server accepts
 // ids from 0 to 255 and at most 50 members per set.
@@ -95,6 +96,11 @@ export const ReplicaSetStatusSchema = z.object({
   writeMajorityCount: NonNegativeInt.optional(),
   oplog: ReplicaSetOplogSchema.optional(),
   electionCandidateMetrics: z.unknown().optional(),
+  // Parts of the status the user could not read, each as the error the server returned.
+  // Absent means no limitations.
+  limitations: z.array(AppErrorSchema).optional(),
+  // False when the replica set config could not be read. Absent means the config is known.
+  configKnown: z.boolean().optional(),
 });
 
 export const ReplicaSetMemberConfigSchema = z.object({

@@ -8,10 +8,21 @@ import {
   type TopologyDescription,
 } from 'mongodb';
 import { AppErrorException, appError } from '@mongo-gui/core';
-import { mapDriverError } from './errors';
+import { isPermissionDenied, mapDriverError } from './errors';
 
 function serverError(code: number, codeName: string): MongoServerError {
   return new MongoServerError({ message: 'driver says no', code, codeName });
+}
+
+function deniedError(message: string): MongoServerError {
+  return new MongoServerError({ message, code: 13, codeName: 'Unauthorized' });
+}
+
+function expectNoCommandDocument(mapped: { message: string; detail?: string | undefined }): void {
+  const text = `${mapped.message} ${mapped.detail ?? ''}`;
+  expect(text).not.toContain('lsid');
+  expect(text).not.toContain('$clusterTime');
+  expect(text).not.toContain('{');
 }
 
 function withCode(message: string, code: string): Error {
@@ -128,14 +139,114 @@ describe('mapDriverError', () => {
     expect(mapDriverError(error).code).toBe('AUTH_FAILED');
   });
 
-  it('maps an unauthorized server reply to COMMAND_FAILED with the server message as detail', () => {
+  it('maps an unauthorized server reply to PERMISSION_DENIED with the server message as detail', () => {
     const error = serverError(13, 'Unauthorized');
     expect(mapDriverError(error)).toEqual({
-      code: 'COMMAND_FAILED',
-      message: 'The server rejected the command',
+      code: 'PERMISSION_DENIED',
+      message: 'Your user is not allowed to run this command.',
       detail: 'driver says no',
       codeName: 'Unauthorized',
     });
+  });
+
+  it('names the command, the database and the role for replSetGetConfig', () => {
+    const error = deniedError(
+      'not authorized on admin to execute command { replSetGetConfig: 1, lsid: { id: UUID("5e4f") }, $clusterTime: { clusterTime: Timestamp(1, 1), signature: { hash: BinData(0, AAAA), keyId: 7 } }, $db: "admin" }',
+    );
+    const mapped = mapDriverError(error);
+    expect(mapped).toEqual({
+      code: 'PERMISSION_DENIED',
+      message:
+        'Your user is not allowed to run replSetGetConfig on admin. The clusterMonitor role grants it.',
+      detail: 'not authorized on admin to execute command replSetGetConfig',
+      codeName: 'Unauthorized',
+    });
+    expectNoCommandDocument(mapped);
+  });
+
+  it('names the command, the database and the role for serverStatus', () => {
+    const error = deniedError(
+      'not authorized on admin to execute command { serverStatus: 1, lsid: { id: UUID("1a2b") }, $db: "admin" }',
+    );
+    const mapped = mapDriverError(error);
+    expect(mapped.message).toBe(
+      'Your user is not allowed to run serverStatus on admin. The clusterMonitor role grants it.',
+    );
+    expect(mapped.detail).toBe('not authorized on admin to execute command serverStatus');
+    expectNoCommandDocument(mapped);
+  });
+
+  it('uses the $currentOp stage as the command of a denied aggregate', () => {
+    const error = deniedError(
+      'not authorized on admin to execute command { aggregate: 1, pipeline: [ { $currentOp: { allUsers: true, idleConnections: true } }, { $match: { active: true } } ], cursor: {}, lsid: { id: UUID("9c8d") }, $clusterTime: { clusterTime: Timestamp(2, 1) }, $db: "admin" }',
+    );
+    const mapped = mapDriverError(error);
+    expect(mapped.message).toBe(
+      'Your user is not allowed to run $currentOp on admin. The clusterMonitor role grants it.',
+    );
+    expect(mapped.detail).toBe('not authorized on admin to execute command $currentOp');
+    expectNoCommandDocument(mapped);
+  });
+
+  it('keeps aggregate as the command when the first stage needs no special privilege', () => {
+    const error = deniedError(
+      'not authorized on shop to execute command { aggregate: "orders", pipeline: [ { $match: { total: { $gt: 5 } } } ], cursor: {}, lsid: { id: UUID("9c8d") }, $db: "shop" }',
+    );
+    const mapped = mapDriverError(error);
+    expect(mapped.message).toBe('Your user is not allowed to run aggregate on shop.');
+    expect(mapped.detail).toBe('not authorized on shop to execute command aggregate');
+  });
+
+  it('names find on system.profile without a role', () => {
+    const error = deniedError(
+      'not authorized on shop to execute command { find: "system.profile", filter: {}, sort: { ts: -1 }, lsid: { id: UUID("77aa") }, $clusterTime: { clusterTime: Timestamp(3, 1) }, $db: "shop" }',
+    );
+    const mapped = mapDriverError(error);
+    expect(mapped.code).toBe('PERMISSION_DENIED');
+    expect(mapped.message).toBe('Your user is not allowed to run find on shop.');
+    expect(mapped.detail).toBe('not authorized on shop to execute command find');
+    expectNoCommandDocument(mapped);
+  });
+
+  it('keeps a trimmed detail when the denied message does not parse', () => {
+    const error = deniedError('  unauthorized for some other reason  ');
+    expect(mapDriverError(error)).toEqual({
+      code: 'PERMISSION_DENIED',
+      message: 'Your user is not allowed to run this command.',
+      detail: 'unauthorized for some other reason',
+      codeName: 'Unauthorized',
+    });
+  });
+
+  it('cuts the command document from the detail of a server error that is not code 13', () => {
+    const error = new MongoServerError({
+      message:
+        'not authorized on admin to execute command { dbStats: 1, lsid: { id: UUID("5e4f") }, $clusterTime: { clusterTime: Timestamp(1, 1) }, $db: "admin" }',
+      code: 2,
+      codeName: 'BadValue',
+    });
+    const mapped = mapDriverError(error);
+    expect(mapped.code).toBe('COMMAND_FAILED');
+    expect(mapped.detail).toBe('not authorized on admin to execute command dbStats');
+    expectNoCommandDocument(mapped);
+  });
+
+  it('classifies a driver code 13 error and a PERMISSION_DENIED AppError as permission denied', () => {
+    expect(isPermissionDenied(serverError(13, 'Unauthorized'))).toBe(true);
+    expect(isPermissionDenied(new AppErrorException(appError('PERMISSION_DENIED', 'no')))).toBe(
+      true,
+    );
+    expect(isPermissionDenied(appError('PERMISSION_DENIED', 'no'))).toBe(true);
+    expect(isPermissionDenied(mapDriverError(serverError(13, 'Unauthorized')))).toBe(true);
+  });
+
+  it('does not classify other errors as permission denied', () => {
+    expect(isPermissionDenied(serverError(2, 'BadValue'))).toBe(false);
+    expect(isPermissionDenied(new AppErrorException(appError('COMMAND_FAILED', 'no')))).toBe(false);
+    expect(isPermissionDenied(appError('NOT_FOUND', 'no'))).toBe(false);
+    expect(isPermissionDenied(new Error('not authorized'))).toBe(false);
+    expect(isPermissionDenied('boom')).toBe(false);
+    expect(isPermissionDenied(undefined)).toBe(false);
   });
 
   it('drops a server error name that is not a plain identifier', () => {

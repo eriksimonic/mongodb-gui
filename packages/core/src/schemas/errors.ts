@@ -10,6 +10,7 @@ export const AppErrorCodeSchema = z.enum([
   'AUTH_FAILED',
   'NOT_CONNECTED',
   'COMMAND_FAILED',
+  'PERMISSION_DENIED',
   'VALIDATION',
   'NOT_FOUND',
   'ALREADY_EXISTS',

@@ -91,6 +91,7 @@ export { summarizeCanonicalSample, type SchemaSummary } from './schema/sample';
 export * from './schema/types';
 export * from './security/calls';
 export * from './security/data';
+export * from './security/required-role';
 export * from './security/types';
 export * from './updates/types';
 export * from './util/debounce';

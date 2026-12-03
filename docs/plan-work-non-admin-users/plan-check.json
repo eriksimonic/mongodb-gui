@@ -1,0 +1,104 @@
+{
+  "planHash": "5c691400616d85a59d18ddb5aac160659163789a",
+  "missing": [],
+  "findings": [
+    {
+      "task": "W1.1",
+      "criterion": "Each type, member and project named in a brief exists",
+      "problem": "Brief W1.1 and the Inputs column name `readAuthStatus` in `security/current.ts:27`. That function does not exist. Line 27 of `packages/mongo-adapter/src/security/current.ts` is `export async function connectionStatus(client): Promise<AuthStatus>`, and no `readAuthStatus` appears anywhere in `packages/*/src`.",
+      "fix": "Replace `readAuthStatus` with `connectionStatus` in the W1.1 Inputs cell and in Brief W1.1 step 1. State that it returns an `AuthStatus` with roles and privileges, and that it wraps errors through `runSecurityCommand`.",
+      "resolution": "fixed"
+    },
+    {
+      "task": "W1.1",
+      "criterion": "a. The Brief alone is enough for a worker",
+      "problem": "Brief W1.1 step 1 and the Inputs column name `readAuthStatus` at `security/current.ts:27`. That function does not exist anywhere in `packages`. Line 27 of C:\\_git\\mongodb-gui\\packages\\mongo-adapter\\src\\security\\current.ts declares `connectionStatus(client): Promise<AuthStatus>`, which returns the users with their roles and privileges.",
+      "fix": "Replace `readAuthStatus` with `connectionStatus` (`packages/mongo-adapter/src/security/current.ts:27`) in the W1.1 Inputs cell and in Brief W1.1 step 1.",
+      "resolution": "fixed"
+    },
+    {
+      "task": "W1.2",
+      "criterion": "a. Files covers the work in the Brief",
+      "problem": "Brief W1.2 changes `getReplicaSetStatus` in `status.ts`: separate try blocks, a `hello` fallback and `limitations`. The unit tests for that function are in C:\\_git\\mongodb-gui\\packages\\mongo-adapter\\src\\replication\\status.test.ts ('replication status reads'), and that file is not in Files. Step 4 asks for 'status from hello and the existing cases' tests, but the worker can only edit `normalise.test.ts`, so the denied-config and denied-status branches of `status.ts` get no unit test and the existing status tests cannot be adjusted.",
+      "fix": "Add `packages/mongo-adapter/src/replication/status.test.ts` to the W1.2 Files. In Brief step 4, add fake-client tests for a denied `replSetGetConfig`, a denied `replSetGetStatus` with the `hello` fallback, and a non-denial error that still throws. Add `status.test.ts` to the W1.2 Check.",
+      "resolution": "fixed"
+    },
+    {
+      "task": "W2.3",
+      "criterion": "a. Files covers the work in the Brief",
+      "problem": "Brief W2.3 step 2 says 'where a store keeps the error as a string, keep the AppError too' for Storage and Sharding. Both stores keep a string and are not in Files. `packages/ui/src/storage/storage-store.ts:18` has `readonly error: string | undefined` set from `errorText(failure)` at lines 58 and 85. `packages/ui/src/sharding/sharding-store.ts:29` has `readonly loadError: string | undefined` set from `errorText(failure)` at line 64. The worker cannot do step 2 for these two screens without leaving the Files column.",
+      "fix": "Add `packages/ui/src/storage/storage-store.ts` and `packages/ui/src/sharding/sharding-store.ts` to the W2.3 Files.",
+      "resolution": "fixed"
+    },
+    {
+      "task": "W2.3",
+      "criterion": "c. Check names a test class",
+      "problem": "The Check says 'a store or component test per panel with the limitedUser preset' and names no test file. The Test step says only 'the W2.3 panel tests'. The validator cannot tell which tests must exist, and Files ends with the open-ended 'and the tests beside them'.",
+      "fix": "Name the test files in Files and Check, for example `DiagnosticsPanel.test.tsx` or `diagnostics-store.test.ts`, `profiler-store.test.ts`, `StoragePanel.test.tsx`, `sharding-store.test.ts` or `ShardingPanel.test.tsx`, `security-store.test.ts` or `UsersRolesPanel.test.tsx`, plus the adapter tests for `security/errors.ts` and `diagnostics/sessions.ts`. List the same names in the Test step.",
+      "resolution": "fixed"
+    },
+    {
+      "task": "W3.1",
+      "criterion": "a. Files covers the work in the Brief",
+      "problem": "Brief W3.1 step 2 asks the backup progress view to render `PermissionNotice` for a `PERMISSION_DENIED` run error. The run error is kept as a string in C:\\_git\\mongodb-gui\\packages\\ui\\src\\backup\\use-backup-job.ts:90 and :101 (`setProblem(errorText(error))`). That file is not in Files, so `BackupProgressView.tsx` never receives the `AppError` and cannot call `isPermissionError`.",
+      "fix": "Add `packages/ui/src/backup/use-backup-job.ts` (and `use-backup-job.test.ts`) to the W3.1 Files. In Brief step 2, tell the worker to keep the `AppError` next to the string problem so the progress view can branch on `isPermissionError`.",
+      "resolution": "fixed"
+    },
+    {
+      "task": "stage",
+      "criterion": "SECURITY ALERT: CREDENTIAL EXPOSED",
+      "problem": "SECURITY ALERT: CREDENTIAL EXPOSED. packages/mongo-adapter/src/security/security.integration.test.ts:466 has a hardcoded password literal passed to createUser. The same file also defines *_PASSWORD constants for its test users. These are test fixture passwords for throwaway containers, but the security hook flagged them. The value is not repeated here.",
+      "fix": "Outside this plan's scope. Have the owner replace the literals with passwords built at runtime (randomUUID), as Brief W0.2 already requires for the new tests, and rotate any place where these values are reused.",
+      "resolution": "kept: the flagged passwords are existing fixtures for throwaway test containers, outside this plan; reported to the owner. New tests build passwords at runtime (Brief W0.2)."
+    },
+    {
+      "task": "W2.3",
+      "criterion": "done check that no step confirms",
+      "problem": "W2.3 changes security/errors.ts so it returns PERMISSION_DENIED for code 13. packages/mongo-adapter/src/security/security.integration.test.ts:467 and :485 expect error.code 'COMMAND_FAILED' for a limited user's denied createUser. The W2.3 Files column does not name this file. It is an integration test, not clearly one of 'the tests beside them'. The loop.json integration step does not run packages/mongo-adapter/src/security either, so the Test step and the done check would not catch this regression.",
+      "fix": "Add packages/mongo-adapter/src/security/security.integration.test.ts to the W2.3 Files and have Brief W2.3 change those assertions to PERMISSION_DENIED. Also add packages/mongo-adapter/src/security to the loop.json integration step and to the Test step list.",
+      "resolution": "fixed"
+    },
+    {
+      "task": "W0.1",
+      "criterion": "each test the goal needs that no task writes",
+      "problem": "The existing test at packages/mongo-adapter/src/errors.test.ts:130-138 asserts that code 13 maps to COMMAND_FAILED 'The server rejected the command'. W0.1 changes that behaviour. Brief W0.1 step 7 only adds tests. It does not say to rewrite this test, so a worker may delete it and leave no replacement.",
+      "fix": "Add to Brief W0.1 step 7: rewrite the existing 'maps an unauthorized server reply to COMMAND_FAILED' test to expect PERMISSION_DENIED with codeName Unauthorized. Do not delete it.",
+      "resolution": "fixed"
+    },
+    {
+      "task": "W2.3",
+      "criterion": "each part of the goal that no task delivers",
+      "problem": "Goal says 'Polling stops after a permanent denial'. Only Monitor, OperationsPanel and IndexesPanel stop polling (W2.1). Other pollers keep running after a denial: packages/ui/src/diagnostics/LogsTab.tsx:82 (getLog), packages/ui/src/diagnostics/TopTab.tsx:76 (top), packages/ui/src/replication/ReplicationPanel.tsx:91 (replica set refresh), and the profiler tail in packages/app/src/main/rpc/profiler.ts:116. LogsTab.tsx, TopTab.tsx and rpc/profiler.ts are in no task's Files column. Brief W2.2 does not ask ReplicationPanel to stop polling.",
+      "fix": "Add LogsTab.tsx and TopTab.tsx to the W2.3 Files and have Brief W2.3 stop usePolling after a PERMISSION_DENIED. Decide whether the profiler tail and the ReplicationPanel auto refresh stop on a permanent denial, and add the files and steps to W2.3 and W2.2.",
+      "resolution": "fixed"
+    },
+    {
+      "task": "plan",
+      "criterion": "each test the goal needs that no task writes",
+      "problem": "No test checks that polling stops after a denial, except for the monitor row of the done-test. No test covers the Operations or Index-builds poll stop, the Diagnostics Top or Logs poll, or the Replication panel poll.",
+      "fix": "In W2.1, add a UI test (OperationsPanel or IndexesPanel with the limitedUser preset and fake timers) that asserts no further RPC call after PERMISSION_DENIED. Add the same assertion to the W2.3 tests for LogsTab and TopTab.",
+      "resolution": "fixed"
+    },
+    {
+      "task": "W1.3",
+      "criterion": "each contract a later wave uses and wave 0 does not create",
+      "problem": "PermissionNotice (props { error: AppError; title?: string }), isPermissionError and the limitedUser preset of createMockUiApi are used by W2.1, W2.2, W2.3 and W3.1. Wave 0 does not create them. W1.3 creates them in wave 1. Similarly, the core accessibleDatabases and accessibleCollections are defined only in W1.1. They are used only there, which is acceptable.",
+      "fix": "Move permission-error.ts (isPermissionError), the PermissionNotice props contract and the limitedUser preset into wave 0, as a W0.3 or inside W0.1. Otherwise state in the plan that wave 1 is a second contract wave and that W2 and W3 depend on W1.3.",
+      "resolution": "fixed"
+    },
+    {
+      "task": "plan",
+      "criterion": "done check that no step confirms",
+      "problem": "The done check says permissions.integration.test.ts 'fails on the base commit'. Brief W0.2 step 5 confirms this only by reasoning. No step runs the done-test on the base commit or after wave 0, and loop.json step 0 runs only the harness.",
+      "fix": "Add a step-0 or wave-0 run of permissions.integration.test.ts that must fail and records the failing rows, or remove the 'fails on the base commit' clause from the done check.",
+      "resolution": "fixed"
+    },
+    {
+      "task": "W2.1",
+      "criterion": "each contract a later wave uses and wave 0 does not create",
+      "problem": "Brief W2.1 step 2 needs a new sampler stop notification. MonitorSampler is a Pick of Sampler in packages/app/src/main/rpc/monitor.ts:25-28, and packages/app/src/main/rpc/monitor.test.ts:85-179 builds a fake sampler against it. No contract defines the new member, and monitor.test.ts is not in the W2.1 Files. No unit test covers the 'later start works after self-stop' behaviour.",
+      "fix": "In Brief W2.1, name the new member (for example onStopped(listener): () => void), add it to the MonitorSampler Pick, add packages/app/src/main/rpc/monitor.test.ts to the W2.1 Files, and add a test that a self-stopped sampler is removed from the running map so start() creates a new one.",
+      "resolution": "fixed"
+    }
+  ]
+}

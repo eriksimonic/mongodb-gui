@@ -25,7 +25,7 @@ export {
 } from './explain/run-explain';
 export { openChangeWatch, type ChangeWatch, type ChangeWatchHandlers } from './changes/watcher';
 export { parsePipeline, toChangeEvent } from './changes/helpers';
-export { mapDriverError } from './errors';
+export { isPermissionDenied, mapDriverError } from './errors';
 export { exportCollection } from './transfer/export';
 export { objectIdFromHex } from './generate/object-id';
 export { dropBucket, listBuckets } from './gridfs/buckets';
